@@ -20,6 +20,16 @@
 
 ---
 
+## 🎬 Demo
+
+**PS5 × Naruto** — *"Promote PS5 in the Naruto style"* — one prompt, five scenes, full cinematic storyboard with voiceover, generated in ~30 seconds.
+
+https://github.com/ArkFelix7/adforge/raw/main/demo.webm
+
+> Type any product + style preference and hit Generate. AdForge handles everything — script, visuals, voice, export.
+
+---
+
 ## 🚀 What is AdForge?
 
 **AdForge** is an **AI-powered commercial video factory** that transforms a simple topic or product description into a fully-produced, multi-scene video storyboard — with AI-generated visuals and synchronized voiceover — powered entirely by Google Gemini.
@@ -351,6 +361,52 @@ interface TokenUsage {
 ```
 
 ---
+
+---
+
+## 🎬 Try It — Example Prompts
+
+Three ready-to-run prompts showing AdForge across wildly different topics. Just paste any of these into the input and hit **Generate**.
+
+---
+
+### 🏆 Example 1 — PS5 × Naruto
+
+**Prompt:** `Promote PS5 in Naruto style`
+
+> AdForge writes a hype commercial with Naruto's energy and aesthetic — chakra-charged battles, bold shōnen outlines, and a CTA that hits like a Rasengan. The demo clip above is this exact output.
+
+**Suggested styles:** 🗡️ Shōnen Anime · 🎬 Cinematic Realism · 👾 Retro Pixel Art
+
+---
+
+### 🏎️ Example 2 — Agentic AI × Formula 1
+
+**Prompt:** `Explain agentic AI with Max Verstappen and Formula 1`
+
+> AdForge maps agentic AI onto the choreography of an F1 race weekend — Verstappen as the autonomous agent, the pit crew as tool-calling, the race strategy system as the orchestration layer. Renders beautifully in **Cinematic Realism** (onboard cockpit cam, slow-mo pit stops) and **Pop Art** (bold Pantone livery, speed-line overlays).
+
+**Suggested styles:** 🎬 Cinematic Realism · 💥 Pop Art · 👾 Retro Pixel Art
+
+---
+
+### 🎩 Example 3 — Bayes’ Theorem × Bridgerton
+
+**Prompt:** `Explain Bayes' theorem with Bridgerton's Benedict and Sophie`
+
+> AdForge builds a Regency-era probability lesson around Benedict’s pursuit of Sophie at the masquerade ball — prior beliefs, evidence updates, and posterior confidence told through candlelit drawing rooms and society whispers. Stunning in **Storybook Watercolor** and **Cinematic Realism**.
+
+**Suggested styles:** 🎨 Storybook Watercolor · 🎬 Cinematic Realism · 💥 Pop Art
+
+---
+
+### 🧙 Example 4 — ML Training × Harry Potter
+
+**Prompt:** `Explain machine learning model training with Harry Potter learning spells at Hogwarts`
+
+> AdForge reframes gradient descent as Harry’s progression from a failed `Wingardium Leviosa` to a perfect `Expecto Patronum` — each failed attempt is a training epoch, each correction from Professor Flitwick is a weight update. Iconic in **Shōnen Anime** and **Storybook Watercolor**.
+
+**Suggested styles:** 🗡️ Shōnen Anime · 🎨 Storybook Watercolor · 🎬 Cinematic Realism
 
 ---
 
