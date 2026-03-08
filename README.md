@@ -19,13 +19,15 @@
 
 ## 🚀 What is AdForge?
 
-**AdForge** is an **interactive, multi-agent AI commercial video pipeline** that transforms a simple product description into fully-produced, style-variant video storyboards — powered entirely by Google Gemini.
+**AdForge** is an **AI-powered commercial video factory** that transforms a simple topic or product description into a fully-produced, multi-scene video storyboard — with AI-generated visuals and synchronized voiceover — powered entirely by Google Gemini.
 
-Forget single-output AI tools. AdForge generates your commercial in **multiple visual universes simultaneously**:
+Built on a **three-tier Gemini pipeline**, AdForge goes from raw idea to cinematic storyboard with images, audio, and one-click WebM export:
 
-| 🗡️ Shōnen Anime | 🖍️ Comedy Cartoon | 🎬 Cinematic Realism | 👾 Retro Pixel | 🎨 Watercolor | 💥 Pop Art |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| Naruto-style dramatic energy | Shinchan-style playful fun | Christopher Nolan-grade cinematic | 16-bit retro gaming nostalgia | Storybook hand-painted softness | Andy Warhol bold statement |
+| 🎬 Director | 🖼️ Painter | 🔊 Voice |
+|:---:|:---:|:---:|
+| `gemini-3-pro-preview` scripts each scene | `gemini-2.5-flash-image` renders 16:9 visuals | `gemini-2.5-flash-preview-tts` narrates with emotion |
+
+> **Built on the AdForge PRD** — this repo implements the core production engine described in [`ADFORGE_PRD.md`](./ADFORGE_PRD.md), which specifies the full multi-agent commercial pipeline (Market Research Agent, Product Research Agent, Scripting Agent, and parallel Scene Director) as the production roadmap.
 
 ---
 
@@ -37,51 +39,45 @@ This is the future of commercial content creation: **parallel, personalized, and
 
 ---
 
-## 🏗️ Multi-Agent Architecture
+## 🏗️ Pipeline Architecture
 
-AdForge orchestrates **4 specialized Gemini-powered agents** in a sequential-then-parallel pipeline:
+AdForge runs a **three-stage Gemini pipeline** — script, then images and audio in parallel per scene:
 
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│                        ORCHESTRATOR                              │
-│                 Sequential Research → Parallel Fan-out           │
-│                                                                  │
-│  ┌─────────────────────┐     ┌───────────────────────────┐       │
-│  │  🔍 Market Research  │────▶│  📋 Product Research Agent │       │
-│  │       Agent          │     │                           │       │
-│  │  • Web search grounding│   │  • USP identification     │       │
-│  │  • Competitor analysis │   │  • Emotional hook finding │       │
-│  │  • Trend mapping      │   │  • Positioning strategy   │       │
-│  └─────────────────────┘     └─────────────┬─────────────┘       │
-│                                            │                    │
-│                          ┌─────────────────▼──────────────┐     │
-│                          │     ✍️  Scripting Agent          │     │
-│                          │  • Gemini 3 Pro creative writing│     │
-│                          │  • Research-grounded narrative  │     │
-│                          │  • Style-agnostic scene breakdowns│   │
-│                          └─────────────────┬──────────────┘     │
-│                                            │ PARALLEL FAN-OUT    │
-│               ┌────────────────────────────▼──────────────────┐  │
-│               │          🎨 Scene Director Agent               │  │
-│               │                                                │  │
-│               │  ┌──────────┐  ┌──────────┐  ┌──────────┐     │  │
-│               │  │ Style A  │  │ Style B  │  │ Style C  │     │  │
-│               │  │ (Anime)  │  │(Cartoon) │  │(Cinema)  │     │  │
-│               │  │          │  │          │  │          │     │  │
-│               │  │ ImgGen + │  │ ImgGen + │  │ ImgGen + │     │  │
-│               │  │   TTS    │  │   TTS    │  │   TTS    │     │  │
-│               │  └──────────┘  └──────────┘  └──────────┘     │  │
-│               │           Promise.all() → Progressive UI       │  │
-│               └────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────┐
+│                   GeminiService (Orchestrator)                 │
+│                                                                │
+│  Stage 1 ─ Blueprint (gemini-3-pro-preview)                   │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │  Topic / Product Description → JSON Blueprint            │  │
+│  │  • global_style_token (visual style for the whole video) │  │
+│  │  • scenes[] with narration_text, visual_prompt,          │  │
+│  │    voice_emotion, estimated_duration                     │  │
+│  └─────────────────────────┬────────────────────────────────┘  │
+│                            │  for each scene (sequential)      │
+│  Stage 2 ─ Assets          ▼                                   │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │  Promise.all([                                           │  │
+│  │    generateSceneImage(visual_prompt)    ← flash-image    │  │
+│  │    generateSceneAudio(narration, emotion) ← flash-tts   │  │
+│  │  ])  ── result streams to UI as each scene completes     │  │
+│  └──────────────────────────────────────────────────────────┘  │
+│                            │                                   │
+│  Stage 3 ─ Playback / Export ▼                                 │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │  Theater Mode → WebM Export (Canvas + MediaRecorder)     │  │
+│  └──────────────────────────────────────────────────────────┘  │
+└────────────────────────────────────────────────────────────────┘
 ```
 
-### Why This Architecture is Unique
+> **Designed for expansion** — The [`ADFORGE_PRD.md`](./ADFORGE_PRD.md) specifies the full multi-agent roadmap: Market Research Agent → Product Research Agent → Scripting Agent → parallel Scene Director (fan-out across 6 visual style variants). The current engine is the proven production core that powers that vision.
 
-- **Sequential Research, Parallel Generation** — Research phases inform scripting; rendering phases fan-out for maximum speed
-- **4 Distinct Agents** — Each with a clear system prompt, schema-enforced JSON output, and dedicated Gemini model
-- **Progressive Loading** — Each completed image/audio streams into the comparison grid independently, no waiting for slow requests
-- **~15-18 seconds total** for a full 3-style × 5-scene pipeline (versus 60+ seconds if sequential)
+### What Makes This Pipeline Solid
+
+- **Schema-enforced JSON output** — Blueprint uses a typed `responseSchema` so Gemini returns guaranteed-valid JSON
+- **Parallel image + audio per scene** — `Promise.all()` halves asset generation time vs. sequential
+- **Progressive streaming to UI** — Each scene renders independently; storyboard grid updates live
+- **Exponential backoff on all API calls** — 3 retries with `1s → 2s → 4s` delay; smart 4xx discrimination
 
 ---
 
@@ -116,61 +112,50 @@ AdForge orchestrates **4 specialized Gemini-powered agents** in a sequential-the
 
 ## 🎯 Core Features
 
-### 🔬 Research-Grounded Pipeline
-The Market Research Agent uses **Google Search grounding** to pull real competitor data, market trends, and audience psychographics — every claim in the script is rooted in actual market intelligence.
+### 🎨 AI Storyboard Generation
+Type any topic or product description. Gemini 3 Pro scripts a complete video blueprint with scene breakdowns — narration text, visual prompts, emotion tags, and a consistent global visual style — output as schema-validated JSON.
 
-### 🎨 Parallel Multi-Style Storyboard Generation
-Select 2-3 visual styles from the style library. AdForge generates **every scene × every style simultaneously** using `Promise.all()`, with a progressive grid that fills in as each image completes.
+### 🖼️ Parallel Scene Rendering
+For each scene, image (`gemini-2.5-flash-image`, 16:9) and audio (`gemini-2.5-flash-preview-tts`, `Kore` voice with emotion control) generate simultaneously via `Promise.all()`. Each asset streams into the storyboard grid as soon as it's ready.
 
-**Style Library:**
-- 🗡️ **Naruto / Shōnen Anime** — Dynamic bold outlines, speed lines, saturated colors
-- 🖍️ **Shinchan / Comedy Cartoon** — Rounded characters, exaggerated expressions, flat bright colors
-- 🎬 **Cinematic Realism** — Photorealistic 8K, shallow DOF, anamorphic lens flare
-- 👾 **Retro Pixel Art** — 16-bit aesthetic, CRT scanline overlay, dithering effects
-- 🎨 **Storybook Watercolor** — Gentle brushstrokes, pastel palette, dreamy hand-painted texture
-- 💥 **Pop Art** — Ben-Day dots, primary colors, Andy Warhol-inspired halftone
+### 🎬 Theater Mode
+Full-screen cinematic playback with synchronized audio, smooth scene transitions, a glowing scene-progress bar, and scene counter overlay. Audio is decoded from raw 16-bit PCM using the Web Audio API.
 
-### 🎭 Mix-and-Match Scene Selection
-Pick your favorite scene from each style variant to compose a **custom hybrid commercial** — cinematic Scene 1, anime Scene 3, cartoon Scene 5. Then play your personalized mix in full theater mode.
+### 📹 WebM Video Export
+1280×720 video export at 5Mbps VP9/Opus via Canvas API + MediaRecorder. Continuous frame rendering loop ensures no dropped frames. Subtitle text is burnt directly onto the canvas at export time.
 
-### 🎬 Theater Mode & Video Export
-Full-screen cinematic playback with synchronized audio, smooth scene transitions, progress bar, and WebM video export at 1280×720 / 5Mbps with **burnt-in subtitles** composed directly on canvas.
+### 📊 Live Token Usage Dashboard
+Real-time token consumption tracking across all three Gemini model tiers — **Director** (`gemini-3-pro-preview`), **Painter** (`gemini-2.5-flash-image`), and **Voice** (`gemini-2.5-flash-preview-tts`) — with prompt/candidate token breakdowns and animated progress bars.
 
-### 📊 Real-Time Token Usage Dashboard
-Live tracking of token consumption across all three Gemini model tiers (Director / Painter / Voice), with per-model breakdowns visible in the sidebar during generation.
+### 🔁 Per-Scene Retry
+Individual scene cards display their generation status (`SYNTHESIZING` / `SYNCED` / error). Failed scenes show a "Fix Scene" button for targeted one-click regeneration without re-running the whole pipeline.
 
 ---
 
 ## 🔄 Pipeline Data Flow
 
 ```
-User Input (product name, audience, selected styles[])
+User Input (topic string)
          │
          ▼
-Phase 1 ─ Market Research Agent        (~3-5s)
-         │  • Google Search grounding
-         │  • Competitor + trend analysis
-         │  • Returns structured JSON research brief
+Stage 1 ─ Blueprint Generation         (~3-5s)
+         │  Model: gemini-3-pro-preview
+         │  • Schema-enforced JSON output (responseSchema)
+         │  • video_title, global_style_token, scenes[]
+         │  • Each scene: narration_text, visual_prompt,
+         │    voice_emotion, estimated_duration
          ▼
-Phase 2 ─ Product Research Agent       (~2-3s)
-         │  • USP identification
-         │  • Emotional hook discovery
-         │  • Tagline + key message synthesis
+Stage 2 ─ Asset Generation (per scene, sequential) (~2-4s/scene)
+         │  Promise.all([
+         │    generateSceneImage(visual_prompt)      → base64 16:9 PNG
+         │    generateSceneAudio(narration, emotion) → raw PCM Uint8Array
+         │  ])
+         │  Each completed scene updates storyboard grid immediately
          ▼
-Phase 3 ─ Scripting Agent              (~3-5s)
-         │  • Gemini 3 Pro creative writing
-         │  • 4-6 style-agnostic scenes
-         │  • Hook → Problem → Solution → Feature → CTA arc
-         ▼
-Phase 4 ─ Scene Director (PARALLEL)    (~3-5s concurrently)
-         │  For each selected style × each scene:
-         │  ├── Image: Gemini 2.5 Flash Image (16:9)
-         │  └── Audio: Gemini TTS (emotion + voice matched to style)
-         ▼
-Comparison Grid → Theater Playback → WebM Export
+Storyboard Grid → Theater Playback → WebM Export
 ```
 
-**State Machine:** `IDLE → RESEARCHING → ANALYZING → SCRIPTING → GENERATING_STYLES → READY → THEATER`
+**State Machine:** `IDLE → GENERATING_BLUEPRINT → GENERATING_ASSETS → READY → THEATER`
 
 ---
 
@@ -178,15 +163,15 @@ Comparison Grid → Theater Playback → WebM Export
 
 ```
 adforge/
-├── index.html              # Entry: Tailwind CDN, Inter font, import maps
-├── index.tsx               # React root mount
-├── App.tsx                 # Main UI: Video Orchestrator, Storyboard, Theater, Export
-├── geminiService.ts        # Multi-agent orchestrator: blueprint + image + TTS
-├── types.ts                # TypeScript interfaces: Scene, Blueprint, TokenUsage, AppStatus
-├── vite.config.ts          # Vite config with environment API key injection
-├── package.json            # Dependencies: React 19, @google/genai, Lucide
+├── index.html              # Entry: Tailwind CDN, Inter font, ESM import maps
+├── index.tsx               # React 19 root mount
+├── App.tsx                 # Main UI: orchestrator, storyboard grid, theater, export
+├── geminiService.ts        # GeminiService class: blueprint + image + TTS + retry logic
+├── types.ts                # TypeScript: Scene, VideoBlueprint, TokenUsage, AppStatus enum
+├── vite.config.ts          # Vite config with API_KEY environment variable injection
+├── package.json            # Dependencies: React 19, @google/genai 1.35+, Lucide
 ├── tsconfig.json           # TypeScript strict config
-└── ADFORGE_PRD.md          # Full Product Requirements Document (1058 lines)
+└── ADFORGE_PRD.md          # Full Product Requirements Document (1058 lines, multi-agent v2 spec)
 ```
 
 ---
@@ -201,7 +186,7 @@ adforge/
 ### Installation
 
 ```bash
-git clone https://github.com/your-username/adforge.git
+git clone https://github.com/ArkFelix7/adforge.git
 cd adforge
 npm install
 ```
@@ -209,8 +194,8 @@ npm install
 ### Configuration
 
 ```bash
-# Set your Gemini API key
-export GEMINI_API_KEY="your_api_key_here"
+# Set your Gemini API key (the app reads process.env.API_KEY)
+export API_KEY="your_api_key_here"
 ```
 
 > **Note:** AdForge uses `gemini-3-pro-preview` and `gemini-2.5-flash-image` — both require a **paid API key**. When running in Google AI Studio, use the key selector UI built into the app.
@@ -244,29 +229,29 @@ gcloud run deploy adforge \
 
 ---
 
-## 🧠 Agent Specifications
+## 🧠 Service Specifications
 
-### Agent 1 — Market Research Agent
-- **Model:** `gemini-2.5-flash` + Google Search grounding
-- **Output:** Competitors, audience demographics, pain points, purchase motivations, market trends, recommended ad angles
-- **Anti-hallucination:** Every data point backed by live web search results
+### `GeminiService.generateBlueprint(topic)`
+- **Model:** `gemini-3-pro-preview`
+- **Input:** Raw topic string
+- **Output:** `VideoBlueprint` — `video_title`, `global_style_token`, `scenes[]`
+- **Mechanism:** Schema-enforced JSON via `responseSchema` + `responseMimeType: "application/json"`
+- **System prompt:** "Gemini Video Orchestrator" — enforces visual consistency, text-image alignment, and 1-3 sentence pacing per scene
 
-### Agent 2 — Product Research Agent
-- **Model:** `gemini-2.5-flash`
-- **Input:** Market research brief + product description
-- **Output:** USPs, tagline, key message, emotional hook, visual must-haves, tone
+### `GeminiService.generateSceneImage(visual_prompt)`
+- **Model:** `gemini-2.5-flash-image`
+- **Input:** `visual_prompt` from blueprint scene (includes `global_style_token`)
+- **Output:** Base64 inline image → data URL (`data:image/png;base64,...`)
+- **Config:** `imageConfig.aspectRatio: "16:9"` for widescreen output
 
-### Agent 3 — Scripting Agent
-- **Model:** `gemini-3-pro-preview` (complex creative reasoning)
-- **Input:** Full research briefs + user audience/style preferences
-- **Output:** 4-6 scene commercial script with narration text, visual descriptions, emotion tags, scene type labels
-- **Critical constraint:** Output is **style-agnostic** — no visual style references in the script
+### `GeminiService.generateSceneAudio(narration_text, voice_emotion)`
+- **Model:** `gemini-2.5-flash-preview-tts`
+- **Input:** Narration text prefixed with `"Say with a {emotion} tone:"`
+- **Output:** Raw 16-bit PCM `Uint8Array` (24kHz, mono) decoded via Web Audio API
+- **Voice:** `Kore` (prebuilt voice config)
+- **Modality:** `AUDIO` response modality
 
-### Agent 4 — Scene Director (Fan-out Executor)
-- **Models:** `gemini-2.5-flash-image` (images) + `gemini-2.5-flash-preview-tts` (audio)
-- **Parallelism:** `Promise.all()` across all styles × scenes
-- **Image prompt formula:** `visual_description + style.imageStyleToken + emotion + "16:9 commercial quality"`
-- **Voice:** Matched to style (Kore/energetic for anime, Puck/playful for cartoon, Charon/serious for cinematic)
+> **Multi-agent roadmap** — See `ADFORGE_PRD.md` §9 for full specs on the Market Research Agent, Product Research Agent, Scripting Agent, and parallel Scene Director with per-style voice matching.
 
 ---
 
@@ -326,37 +311,39 @@ gcloud run deploy adforge \
 
 ---
 
-## 📋 API Schema Reference
+## 📋 Schema Reference
 
-### Commercial Script (Agent 3 Output)
+### `VideoBlueprint` (blueprint output from `gemini-3-pro-preview`)
 ```typescript
-interface CommercialScript {
-  title: string;
-  total_duration_seconds: number;
-  scenes: Array<{
-    scene_id: number;
-    narration_text: string;        // Exact voiceover words
-    visual_description: string;    // Style-agnostic visual spec
-    emotion: "excited" | "serious" | "playful" | "dramatic" | "calm" | "urgent";
-    duration_seconds: number;
-    scene_type: "hook" | "problem" | "solution" | "feature" | "social_proof" | "cta";
-  }>;
+interface VideoBlueprint {
+  video_title: string;
+  global_style_token: string;       // Applied to every visual_prompt
+  scenes: Scene[];
+}
+
+interface Scene {
+  scene_id: number;
+  narration_text: string;           // Exact voiceover words for TTS
+  visual_prompt: string;            // Includes global_style_token — sent to image model
+  voice_emotion: string;            // "Excited" | "Serious" | "Calm" | "Inquisitive"
+  estimated_duration: number;       // seconds
+  imageUrl?: string;                // Populated after image generation
+  audioData?: Uint8Array;           // Populated after TTS generation (raw PCM)
 }
 ```
 
-### Style Profile
+### `ModelUsage` (token tracking)
 ```typescript
-interface StyleProfile {
-  id: string;
-  name: string;
-  emoji: string;
-  imageStyleToken: string;         // Injected into every image prompt for this style
-  voiceConfig: {
-    voiceName: string;             // Gemini TTS voice (Kore, Puck, Charon, etc.)
-    defaultEmotion: string;
-  };
-  colorAccent: string;
-  description: string;
+interface ModelUsage {
+  director: TokenUsage;   // gemini-3-pro-preview (blueprint)
+  painter: TokenUsage;    // gemini-2.5-flash-image (images)
+  voice: TokenUsage;      // gemini-2.5-flash-preview-tts (audio)
+}
+
+interface TokenUsage {
+  promptTokens: number;
+  candidatesTokens: number;
+  totalTokens: number;
 }
 ```
 
