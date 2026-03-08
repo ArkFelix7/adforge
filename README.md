@@ -352,10 +352,6 @@ interface TokenUsage {
 
 ---
 
-## 👥 Team
-
-**AdForge** was built in 2 hours at **Build With AI NYC** (March 8, 2026) as a **4-person team** submission to the Creative Storyteller + Live Agent track.
-
 ---
 
 ## 📄 License
