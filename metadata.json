@@ -1,0 +1,8 @@
+{
+  "name": "Gemini Content Factory",
+  "description": "A high-fidelity educational video generator that uses Gemini models to orchestrate scripts, visuals, and voiceovers into synchronized content blueprints.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
