@@ -2,9 +2,9 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { VideoBlueprint, AppStatus, Scene, ModelUsage, TokenUsage, AIStudio } from './types';
 import { gemini } from './geminiService';
-import { 
-  Play, Plus, Loader2, Sparkles, Image as ImageIcon, Volume2, 
-  Mic, Settings, X, ChevronRight, Video, Download, BarChart3, 
+import {
+  Play, Plus, Loader2, Sparkles, Image as ImageIcon, Volume2,
+  Mic, Settings, X, ChevronRight, Video, Download, BarChart3,
   Maximize2, VolumeX, Volume2 as VolumeHigh, Info, AlertTriangle, RefreshCw,
   Film, FileVideo
 } from 'lucide-react';
@@ -18,7 +18,7 @@ const App: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  
+
   const [sceneStatuses, setSceneStatuses] = useState<Record<number, 'idle' | 'loading' | 'ready' | 'error'>>({});
 
   const [usage, setUsage] = useState<ModelUsage>({
@@ -53,19 +53,19 @@ const App: React.FC = () => {
   const generateAssetsForScene = async (index: number, currentBlueprint: VideoBlueprint) => {
     const scene = currentBlueprint.scenes[index];
     setSceneStatuses(prev => ({ ...prev, [index]: 'loading' }));
-    
+
     try {
       const [imgRes, audioRes] = await Promise.all([
         gemini.generateSceneImage(scene.visual_prompt),
         gemini.generateSceneAudio(scene.narration_text, scene.voice_emotion)
       ]);
-      
+
       updateUsage('painter', imgRes.usage);
       updateUsage('voice', audioRes.usage);
-      
-      const updatedScene = { 
-        ...scene, 
-        imageUrl: imgRes.url, 
+
+      const updatedScene = {
+        ...scene,
+        imageUrl: imgRes.url,
         audioData: audioRes.data,
         usage: {
           promptTokens: imgRes.usage.promptTokens + audioRes.usage.promptTokens,
@@ -80,7 +80,7 @@ const App: React.FC = () => {
         newScenes[index] = updatedScene;
         return { ...prev, scenes: newScenes };
       });
-      
+
       setSceneStatuses(prev => ({ ...prev, [index]: 'ready' }));
     } catch (e: any) {
       console.error(`Failed to generate assets for scene ${index}`, e);
@@ -110,13 +110,13 @@ const App: React.FC = () => {
       painter: { promptTokens: 0, candidatesTokens: 0, totalTokens: 0 },
       voice: { promptTokens: 0, candidatesTokens: 0, totalTokens: 0 },
     });
-    
+
     try {
       const { blueprint: result, usage: directorUsage } = await gemini.generateBlueprint(topic);
       setBlueprint(result);
       updateUsage('director', directorUsage);
       setStatus(AppStatus.GENERATING_ASSETS);
-      
+
       const initialStatuses: Record<number, 'idle' | 'loading' | 'ready' | 'error'> = {};
       result.scenes.forEach((_, i) => initialStatuses[i] = 'idle');
       setSceneStatuses(initialStatuses);
@@ -163,7 +163,7 @@ const App: React.FC = () => {
         const source = audioContextRef.current!.createBufferSource();
         source.buffer = buffer;
         source.connect(audioContextRef.current!.destination);
-        
+
         source.onended = () => {
           if (currentSceneIndex < blueprint.scenes.length - 1) {
             setCurrentSceneIndex(prev => prev + 1);
@@ -174,7 +174,7 @@ const App: React.FC = () => {
             }
           }
         };
-        
+
         currentSourceRef.current = source;
         source.start();
       };
@@ -201,7 +201,7 @@ const App: React.FC = () => {
    */
   const handleExportVideo = async () => {
     if (!blueprint) return;
-    
+
     const readyScenes = blueprint.scenes.filter(s => s.imageUrl && s.audioData);
     if (readyScenes.length === 0) {
       setError("Incomplete assets. Cannot export video.");
@@ -211,27 +211,27 @@ const App: React.FC = () => {
     setIsExporting(true);
     setExportProgress(0);
     initAudio();
-    
+
     const ctx = audioContextRef.current!;
     const dest = ctx.createMediaStreamDestination();
     const canvas = document.createElement('canvas');
     canvas.width = 1280;
     canvas.height = 720;
     const canvasCtx = canvas.getContext('2d')!;
-    
+
     // Capture stream at 30fps
     const stream = canvas.captureStream(30);
     stream.addTrack(dest.stream.getAudioTracks()[0]);
 
     // Use WebM for broadest in-browser support
-    const recorder = new MediaRecorder(stream, { 
+    const recorder = new MediaRecorder(stream, {
       mimeType: 'video/webm;codecs=vp9,opus',
       videoBitsPerSecond: 5000000 // 5Mbps for high quality
     });
-    
+
     const chunks: Blob[] = [];
     recorder.ondataavailable = e => chunks.push(e.data);
-    
+
     const exportPromise = new Promise<void>((resolve) => {
       recorder.onstop = () => {
         const blob = new Blob(chunks, { type: 'video/webm' });
@@ -261,7 +261,7 @@ const App: React.FC = () => {
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.connect(dest);
-      
+
       let sceneActive = true;
       source.onended = () => { sceneActive = false; };
       source.start();
@@ -274,7 +274,7 @@ const App: React.FC = () => {
         // Black background
         canvasCtx.fillStyle = '#000';
         canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
-        
+
         // Draw Main Image (Aspect Fill)
         const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
         const w = img.width * scale;
@@ -287,13 +287,13 @@ const App: React.FC = () => {
         canvasCtx.fillStyle = 'rgba(0, 0, 0, 0.6)';
         const boxHeight = 120;
         canvasCtx.fillRect(0, canvas.height - boxHeight, canvas.width, boxHeight);
-        
+
         // Draw Text
         canvasCtx.fillStyle = 'white';
         canvasCtx.font = 'bold 32px Inter, sans-serif';
         canvasCtx.textAlign = 'center';
         canvasCtx.textBaseline = 'middle';
-        
+
         // Simple wrap logic
         const words = scene.narration_text.split(' ');
         let line = '';
@@ -357,7 +357,7 @@ const App: React.FC = () => {
         <div className="flex items-center gap-3">
           {blueprint && (
             <div className="flex gap-2">
-              <button 
+              <button
                 onClick={handleExportVideo}
                 disabled={isExporting}
                 className="bg-white text-slate-900 px-4 py-2 rounded-xl text-sm font-bold hover:bg-slate-100 transition-all flex items-center gap-2 shadow-lg disabled:opacity-50"
@@ -365,7 +365,7 @@ const App: React.FC = () => {
                 {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Film className="w-4 h-4" />}
                 {isExporting ? `Compiling ${exportProgress}%` : 'Export MP4'}
               </button>
-              <button 
+              <button
                 onClick={handleExportBlueprint}
                 className="glass px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-700 transition-all flex items-center gap-2 border border-indigo-500/30"
               >
@@ -374,7 +374,7 @@ const App: React.FC = () => {
               </button>
             </div>
           )}
-          <button 
+          <button
             onClick={() => window.aistudio?.openSelectKey()}
             className="glass px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-700 transition-all flex items-center gap-2"
           >
@@ -393,20 +393,20 @@ const App: React.FC = () => {
                 Video Orchestrator
               </h2>
               <div className="flex w-full gap-3">
-                <input 
+                <input
                   type="text"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  placeholder="Enter a topic... eg. Why is the sky blue?"
+                  placeholder="Enter a topic... and a style eg. promote PS5 in the naruto style?"
                   className="flex-1 bg-slate-800/50 border border-slate-700 rounded-2xl px-6 py-4 focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
                   disabled={status === AppStatus.GENERATING_BLUEPRINT || status === AppStatus.GENERATING_ASSETS}
                 />
-                <button 
+                <button
                   onClick={handleCreateBlueprint}
                   disabled={status === AppStatus.GENERATING_BLUEPRINT || status === AppStatus.GENERATING_ASSETS}
                   className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-8 py-4 rounded-2xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-indigo-600/30 whitespace-nowrap"
                 >
-                  {status === AppStatus.GENERATING_BLUEPRINT || status === AppStatus.GENERATING_ASSETS ? 
+                  {status === AppStatus.GENERATING_BLUEPRINT || status === AppStatus.GENERATING_ASSETS ?
                     <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
                   {status === AppStatus.GENERATING_BLUEPRINT ? 'Scripting' : status === AppStatus.GENERATING_ASSETS ? 'Asset Build' : 'Generate'}
                 </button>
@@ -427,7 +427,7 @@ const App: React.FC = () => {
                     <ChevronRight className="w-5 h-5" />
                     Production Storyboard
                   </h3>
-                  <button 
+                  <button
                     onClick={handleStartTheater}
                     disabled={status === AppStatus.GENERATING_ASSETS}
                     className="flex items-center gap-2 px-6 py-3 bg-white text-slate-900 rounded-full font-bold hover:scale-105 transition-all shadow-xl disabled:opacity-50"
@@ -438,10 +438,10 @@ const App: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {blueprint.scenes.map((scene, idx) => (
-                    <SceneItem 
-                      key={scene.scene_id} 
-                      scene={scene} 
-                      status={sceneStatuses[idx]} 
+                    <SceneItem
+                      key={scene.scene_id}
+                      scene={scene}
+                      status={sceneStatuses[idx]}
                       isActive={currentSceneIndex === idx && isPlaying}
                       onRetry={() => generateAssetsForScene(idx, blueprint)}
                       onPlay={() => {
@@ -461,12 +461,12 @@ const App: React.FC = () => {
                 <BarChart3 className="w-5 h-5" />
                 <h3 className="font-bold uppercase tracking-widest text-xs">Production Metrics</h3>
               </div>
-              
+
               <div className="space-y-6">
                 <UsageMetric title="Scripting (Director)" subtitle="Gemini 3 Pro" stats={usage.director} color="blue" />
                 <UsageMetric title="Visuals (Painter)" subtitle="Gemini 2.5 Image" stats={usage.painter} color="purple" />
                 <UsageMetric title="Voice (Narration)" subtitle="Gemini 2.5 TTS" stats={usage.voice} color="indigo" />
-                
+
                 <div className="pt-6 border-t border-slate-800">
                   <div className="flex justify-between items-end">
                     <span className="text-xs text-slate-500 font-bold uppercase tracking-widest">Total Usage</span>
@@ -484,7 +484,7 @@ const App: React.FC = () => {
                 <h4 className="text-sm font-bold">Smart Export</h4>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
-                "Export MP4" compiles your storyboard into a high-quality video file with synced audio and burning subtitles. 
+                "Export MP4" compiles your storyboard into a high-quality video file with synced audio and burning subtitles.
                 Please keep this tab visible during compilation for best results.
               </p>
             </section>
@@ -498,10 +498,10 @@ const App: React.FC = () => {
           <div className="w-full max-w-6xl aspect-video relative group overflow-hidden rounded-3xl shadow-[0_0_100px_rgba(79,70,229,0.3)] bg-black">
             <div className="absolute inset-0">
               {blueprint.scenes[currentSceneIndex].imageUrl ? (
-                <img 
-                  key={currentSceneIndex} 
-                  src={blueprint.scenes[currentSceneIndex].imageUrl} 
-                  className="w-full h-full object-cover animate-in fade-in duration-1000 scale-105" 
+                <img
+                  key={currentSceneIndex}
+                  src={blueprint.scenes[currentSceneIndex].imageUrl}
+                  className="w-full h-full object-cover animate-in fade-in duration-1000 scale-105"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-slate-700"><ImageIcon className="w-24 h-24 opacity-10" /></div>
@@ -514,17 +514,17 @@ const App: React.FC = () => {
               </p>
             </div>
             <div className="absolute bottom-0 inset-x-0 h-1 bg-white/10">
-              <div 
-                className="h-full bg-indigo-500 transition-all duration-300 shadow-[0_0_15px_rgba(99,102,241,1)]" 
-                style={{ width: `${((currentSceneIndex + 1) / blueprint.scenes.length) * 100}%` }} 
+              <div
+                className="h-full bg-indigo-500 transition-all duration-300 shadow-[0_0_15px_rgba(99,102,241,1)]"
+                style={{ width: `${((currentSceneIndex + 1) / blueprint.scenes.length) * 100}%` }}
               />
             </div>
             <div className="absolute top-8 left-8 flex items-center gap-4">
-               <div className="bg-indigo-600 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center gap-2 shadow-lg">
-                 <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
-                 Scene {currentSceneIndex + 1} / {blueprint.scenes.length}
-               </div>
-               <h4 className="text-white/60 text-sm font-medium drop-shadow-md">{blueprint.video_title}</h4>
+              <div className="bg-indigo-600 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center gap-2 shadow-lg">
+                <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+                Scene {currentSceneIndex + 1} / {blueprint.scenes.length}
+              </div>
+              <h4 className="text-white/60 text-sm font-medium drop-shadow-md">{blueprint.video_title}</h4>
             </div>
           </div>
         </div>
@@ -533,9 +533,9 @@ const App: React.FC = () => {
   );
 };
 
-const SceneItem: React.FC<{ 
-  scene: Scene; 
-  status?: 'idle' | 'loading' | 'ready' | 'error'; 
+const SceneItem: React.FC<{
+  scene: Scene;
+  status?: 'idle' | 'loading' | 'ready' | 'error';
   isActive: boolean;
   onRetry: () => void;
   onPlay: () => void;
@@ -556,10 +556,10 @@ const SceneItem: React.FC<{
             )}
           </div>
         )}
-        
+
         {status === 'ready' && (
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none group-hover:pointer-events-auto">
-            <button 
+            <button
               onClick={onPlay}
               className="bg-white text-slate-900 p-3 rounded-full shadow-xl hover:scale-110 transition-transform"
             >
@@ -570,7 +570,7 @@ const SceneItem: React.FC<{
 
         {status === 'error' && (
           <div className="absolute inset-0 bg-red-950/40 backdrop-blur-sm flex items-center justify-center">
-            <button 
+            <button
               onClick={onRetry}
               className="flex items-center gap-2 bg-white text-slate-900 px-4 py-2 rounded-full font-bold text-xs hover:scale-105 transition-all shadow-xl"
             >
@@ -590,11 +590,11 @@ const SceneItem: React.FC<{
   );
 };
 
-const UsageMetric: React.FC<{ 
-  title: string; 
-  subtitle: string; 
-  stats: TokenUsage; 
-  color: 'blue' | 'purple' | 'indigo' 
+const UsageMetric: React.FC<{
+  title: string;
+  subtitle: string;
+  stats: TokenUsage;
+  color: 'blue' | 'purple' | 'indigo'
 }> = ({ title, subtitle, stats, color }) => {
   const colorMap = { blue: 'bg-blue-500', purple: 'bg-purple-500', indigo: 'bg-indigo-500' };
   return (
